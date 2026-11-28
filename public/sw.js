@@ -1,7 +1,7 @@
 // Service worker simples: deixa o app instalável e abre mesmo com internet ruim.
 // Rede primeiro (para pegar atualizações), cache como reserva. A API nunca é cacheada.
-const CACHE = "baba-v2";
-const ARQUIVOS = ["/", "/index.html", "/app.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const CACHE = "baba-v3";
+const ARQUIVOS = ["/", "/index.html", "/app.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

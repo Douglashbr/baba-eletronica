@@ -8,7 +8,11 @@
 <title>Babá Eletrônica</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Babá">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root {
     --fundo: #161b2e; --cartao: #20273f; --borda: #2e3757;
@@ -74,6 +78,11 @@
 
   input[type=text] { font: inherit; font-size: 36px; letter-spacing: 8px; text-align: center; width: 100%; padding: 14px; border-radius: 14px;
     border: 1px solid var(--borda); background: var(--cartao); color: var(--lua); font-variant-numeric: tabular-nums; }
+  .install { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; background: var(--cartao); border: 1px solid var(--azul);
+    border-radius: 14px; padding: 12px 14px; }
+  .install p { flex: 1 1 220px; color: var(--texto); font-size: 15px; }
+  .install button { padding: 8px 14px; font-size: 15px; }
+  .fantasma { background: transparent; }
   .erro-msg { color: #ffb3b3; font-size: 14px; min-height: 1.2em; }
 </style>
 </head>
@@ -83,6 +92,11 @@
 <section id="tela-inicio" class="tela">
   <h1><img src="/icon-192.png" alt="">Babá Eletrônica</h1>
   <p>Use um celular como câmera no quarto e acompanhe ao vivo de outro celular.</p>
+  <div class="install" id="install" hidden>
+    <p id="install-txt">Instale a Babá Eletrônica na tela inicial para abrir como um app.</p>
+    <button class="primario" id="btn-instalar" type="button" hidden>Instalar app</button>
+    <button class="fantasma" id="btn-instalar-x" type="button">Agora não</button>
+  </div>
   <button class="grande" id="btn-ir-transmitir">
     <span class="emoji">📹</span>
     <span><strong>Este é o celular do quarto</strong><span class="desc">Transmite câmera e som do bebê</span></span>
@@ -92,6 +106,8 @@
     <span><strong>Quero assistir</strong><span class="desc">Ver e ouvir o quarto ao vivo</span></span>
   </button>
   <p class="nota">🔒 Só funciona com os dois celulares <b>no mesmo Wi-Fi</b>. O vídeo vai direto de um aparelho para o outro e não sai da sua casa.</p>
+  <p class="nota">📲 <b>Instale nos dois celulares</b> para abrir direto da tela inicial, em tela cheia, sem a barra do navegador. No iPhone, só o app instalado consegue mostrar o aviso de conexão perdida.</p>
+  <button class="fantasma" id="btn-como-instalar" type="button">📲 Como instalar no celular</button>
   <p class="nota">Este app ajuda, mas não substitui a supervisão de um adulto.</p>
 </section>
 

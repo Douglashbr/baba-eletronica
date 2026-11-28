@@ -681,3 +681,57 @@ if (/^\d{6}$/.test(salaURL || "")) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
+
+/* ---------- Instalar como app (tela inicial) ---------- */
+const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ua = navigator.userAgent;
+const ehIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ehAndroid = /android/i.test(ua);
+let promptInstalar = null;
+let dispensado = false;
+try { dispensado = Date.now() < +(localStorage.getItem("baba-instalar-ate") || 0); } catch {}
+
+function comoInstalar() {
+  if (ehIOS) {
+    if (/CriOS|FxiOS|EdgiOS/.test(ua)) return "Para instalar: toque em Compartilhar (o quadrado com a seta, na barra de endereço) e depois em “Adicionar à Tela de Início”.";
+    return "Para instalar no iPhone: toque em Compartilhar (o quadrado com a seta, na barra de baixo) e depois em “Adicionar à Tela de Início”.";
+  }
+  if (ehAndroid) {
+    if (/SamsungBrowser/.test(ua)) return "Para instalar: toque no menu (☰) e depois em “Adicionar página a” → “Tela inicial”.";
+    if (/Firefox/.test(ua)) return "Para instalar: toque no menu (⋮) e depois em “Instalar” ou “Adicionar à tela inicial”.";
+    return "Para instalar: toque no menu (⋮) do navegador e depois em “Instalar app” ou “Adicionar à tela inicial”.";
+  }
+  return "Para instalar no computador: clique no ícone de instalar na barra de endereço do navegador. No celular, abra este endereço e use o menu do navegador.";
+}
+
+function mostrarInstalar(forcar) {
+  if (instalado || (dispensado && !forcar)) return;
+  if (promptInstalar) {
+    $("#install-txt").textContent = "Instale a Babá Eletrônica na tela inicial para abrir como um app.";
+    $("#btn-instalar").hidden = false;
+  } else {
+    $("#install-txt").textContent = comoInstalar();
+    $("#btn-instalar").hidden = true;
+  }
+  $("#install").hidden = false;
+  if (forcar) $("#install").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptInstalar = e; mostrarInstalar(false); });
+$("#btn-instalar").onclick = async () => {
+  if (!promptInstalar) return;
+  promptInstalar.prompt();
+  const r = await promptInstalar.userChoice.catch(() => null);
+  promptInstalar = null;
+  if (r?.outcome === "accepted") $("#install").hidden = true;
+  else mostrarInstalar(true);
+};
+$("#btn-instalar-x").onclick = () => {
+  $("#install").hidden = true;
+  try { localStorage.setItem("baba-instalar-ate", String(Date.now() + 7 * 864e5)); } catch {}
+};
+window.addEventListener("appinstalled", () => { $("#install").hidden = true; $("#btn-como-instalar").hidden = true; });
+// Se o navegador não oferecer o botão automático, mostra as instruções do menu.
+setTimeout(() => mostrarInstalar(false), 2500);
+if (instalado) $("#btn-como-instalar").hidden = true;
+$("#btn-como-instalar").onclick = () => mostrarInstalar(true);

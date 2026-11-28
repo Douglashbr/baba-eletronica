@@ -124,6 +124,7 @@
   <input type="text" id="rx-codigo" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
   <div class="erro-msg" id="rx-erro"></div>
   <button class="primario" id="btn-assistir">Assistir</button>
+  <p class="nota">Pode usar outros apps enquanto assiste: o som continua tocando, o vídeo fica numa janela flutuante e você recebe um aviso se a conexão cair. Permita as notificações quando o navegador pedir.</p>
 </section>
 
 <!-- ASSISTINDO -->
@@ -134,7 +135,8 @@
       <span class="pilula">🔊 <span class="medidor"><div id="nivel"></div></span></span>
     </div>
     <div id="mensagem-centro">Procurando o celular do quarto…</div>
-    <video id="rx-video" autoplay playsinline></video>
+    <video id="rx-video" autoplay playsinline muted autopictureinpicture></video>
+    <audio id="rx-audio" autoplay></audio>
     <div id="alarme" hidden><span>⚠️ Conexão com o quarto perdida</span><button id="btn-silenciar">Silenciar</button></div>
     <button id="btn-ativar-som" class="primario" hidden>🔊 Toque para ativar o som</button>
   </div>
@@ -142,6 +144,7 @@
     <label class="brilho">☀️ Brilho <input type="range" id="rx-brilho" min="1" max="3" step="0.1" value="1"></label>
     <div class="linha">
       <button id="btn-som">🔊 Som ligado</button>
+      <button id="btn-pip">🪟 Janela flutuante</button>
       <button id="btn-tela-cheia">⛶ Tela cheia</button>
       <button id="btn-sair-rx" class="perigo">Sair</button>
     </div>

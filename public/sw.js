@@ -1,6 +1,6 @@
 // Service worker simples: deixa o app instalável e abre mesmo com internet ruim.
 // Rede primeiro (para pegar atualizações), cache como reserva. A API nunca é cacheada.
-const CACHE = "baba-v1";
+const CACHE = "baba-v2";
 const ARQUIVOS = ["/", "/index.html", "/app.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -26,5 +26,16 @@ self.addEventListener("fetch", (e) => {
         return r;
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match("/")))
+  );
+});
+
+// Toque na notificação de queda: volta para o app.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lista) => {
+      const aberto = lista.find((c) => "focus" in c);
+      return aberto ? aberto.focus() : self.clients.openWindow("/");
+    })
   );
 });

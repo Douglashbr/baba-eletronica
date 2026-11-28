@@ -329,6 +329,10 @@ function iniciarAssistir() {
   rx.ativo = true;
   rx.falhas = 0;
   rx.silenciado = false;
+  // Pede permissão para avisar por notificação se a conexão cair com o app em segundo plano.
+  if ("Notification" in window && Notification.permission === "default") {
+    try { Notification.requestPermission().catch(() => {}); } catch {}
+  }
   // Criado aqui (no toque do usuário) para o navegador liberar som e alarme.
   try {
     rx.audioCtx = rx.audioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -367,13 +371,17 @@ async function conectar() {
   pc.addTransceiver("video", { direction: "recvonly" });
   pc.addTransceiver("audio", { direction: "recvonly" });
 
-  const stream = new MediaStream();
+  // Vídeo e áudio em elementos separados: o <video> fica mudo (pode pausar ou ir
+  // para a janela flutuante) e o <audio> continua tocando com o app em segundo plano.
   pc.addEventListener("track", (e) => {
-    stream.addTrack(e.track);
-    const v = $("#rx-video");
-    v.srcObject = stream;
+    const s = new MediaStream([e.track]);
+    if (e.track.kind === "video") {
+      $("#rx-video").srcObject = s;
+    } else {
+      $("#rx-audio").srcObject = s;
+      iniciarMedidor(s);
+    }
     tocar();
-    if (e.track.kind === "audio") iniciarMedidor(stream);
   });
 
   pc.addEventListener("connectionstatechange", async () => {
@@ -391,7 +399,9 @@ async function conectar() {
       rx.conectado = true;
       rx.falhas = 0;
       pararAlarme();
+      fecharNotificacao();
       statusRx("Ao vivo", "", "ok");
+      atualizarMediaSession();
     } else if (st === "disconnected") {
       statusRx("Sinal instável", "", "espera");
       rx.queda = setTimeout(() => { if (pc === rx.pc && pc.connectionState !== "connected") perdeuConexao(); }, 4000);
@@ -442,26 +452,109 @@ async function esperarResposta(id, pc) {
 }
 
 function perdeuConexao() {
-  if (rx.conectado) tocarAlarme();
+  if (rx.conectado) { tocarAlarme(); notificarQueda(); }
   rx.conectado = false;
   $("#btn-ativar-som").hidden = true;
   statusRx("Reconectando", "Conexão perdida. Reconectando…", "erro");
+  atualizarMediaSession();
   agendar(1500);
 }
 
 async function tocar() {
-  const v = $("#rx-video");
-  v.muted = rx.mudo;
-  try {
-    await v.play();
-    $("#btn-ativar-som").hidden = true;
-  } catch {
-    // Navegador bloqueou som automático: toca mudo e pede um toque.
-    v.muted = true;
-    try { await v.play(); } catch {}
-    $("#btn-ativar-som").hidden = rx.mudo;
+  const v = $("#rx-video"), a = $("#rx-audio");
+  v.muted = true;
+  if (v.srcObject) v.play().catch(() => {});
+  if (a.srcObject) {
+    a.muted = rx.mudo;
+    try {
+      await a.play();
+      $("#btn-ativar-som").hidden = true;
+    } catch {
+      // Navegador bloqueou som automático: pede um toque.
+      $("#btn-ativar-som").hidden = rx.mudo;
+    }
   }
+  atualizarMediaSession();
 }
+
+/* ---------- segundo plano ---------- */
+
+// Controles de mídia do sistema (notificação / tela de bloqueio). Também ajuda o
+// navegador a entender que é uma reprodução ativa e não pausar o som.
+function atualizarMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession;
+  if (!rx.ativo) { ms.metadata = null; ms.playbackState = "none"; return; }
+  try {
+    ms.metadata = new MediaMetadata({
+      title: "Quarto do bebê",
+      artist: rx.conectado ? (rx.mudo ? "Ao vivo · som desligado" : "Ao vivo") : "Reconectando…",
+      album: "Babá Eletrônica",
+      artwork: [
+        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+    });
+    ms.playbackState = rx.mudo ? "paused" : "playing";
+  } catch {}
+}
+
+function registrarAcoesDeMidia() {
+  if (!("mediaSession" in navigator)) return;
+  const acao = (nome, fn) => { try { navigator.mediaSession.setActionHandler(nome, fn); } catch {} };
+  acao("play", () => { rx.mudo = false; atualizarBotaoSom(); tocar(); });
+  acao("pause", () => { rx.mudo = true; atualizarBotaoSom(); tocar(); });
+  acao("stop", () => sairAssistir());
+  // Chrome: entra sozinho na janela flutuante ao sair da aba, quando suportado.
+  acao("enterpictureinpicture", () => abrirJanelaFlutuante());
+}
+
+function suportaJanelaFlutuante() {
+  const v = $("#rx-video");
+  return !!(document.pictureInPictureEnabled || typeof v.webkitSetPresentationMode === "function");
+}
+
+async function abrirJanelaFlutuante() {
+  const v = $("#rx-video");
+  try {
+    if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
+    if (v.webkitPresentationMode === "picture-in-picture") { v.webkitSetPresentationMode("inline"); return; }
+    if (v.paused) await v.play().catch(() => {});
+    if (v.requestPictureInPicture) await v.requestPictureInPicture();
+    else v.webkitSetPresentationMode?.("picture-in-picture");
+  } catch { /* navegador recusou (ex.: vídeo ainda sem imagem) */ }
+}
+
+async function notificarQueda() {
+  if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
+  const titulo = "⚠️ Conexão com o quarto perdida";
+  const opcoes = {
+    body: "O celular do quarto parou de transmitir. Tentando reconectar…",
+    tag: "baba-queda", renotify: true, requireInteraction: true,
+    vibrate: [400, 200, 400, 200, 400], icon: "/icon-192.png", badge: "/icon-192.png",
+  };
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification(titulo, opcoes);
+    else new Notification(titulo, opcoes);
+  } catch {}
+}
+
+async function fecharNotificacao() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    (await reg?.getNotifications({ tag: "baba-queda" }))?.forEach((n) => n.close());
+  } catch {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!rx.ativo || document.visibilityState !== "visible") return;
+  // Voltou para o app: retoma o player e, se caiu enquanto estava fora, reconecta já
+  // (em segundo plano o navegador atrasa os timers de reconexão).
+  tocar();
+  fecharNotificacao();
+  if (!rx.conectado && rx.pc?.connectionState !== "connecting") agendar(0);
+});
 
 function iniciarMedidor(stream) {
   const token = ++rx.medidorToken;
@@ -526,6 +619,10 @@ function sairAssistir() {
   limparPC();
   pararAlarme();
   $("#rx-video").srcObject = null;
+  $("#rx-audio").srcObject = null;
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  fecharNotificacao();
+  atualizarMediaSession();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   manterAcordado(false);
   mostrar("tela-inicio");
@@ -561,6 +658,10 @@ $("#btn-sair-rx").onclick = sairAssistir;
 $("#btn-silenciar").onclick = () => { rx.silenciado = true; pararAlarme(); };
 $("#btn-ativar-som").onclick = () => { rx.mudo = false; rx.audioCtx?.resume(); atualizarBotaoSom(); tocar(); };
 $("#btn-som").onclick = () => { rx.mudo = !rx.mudo; atualizarBotaoSom(); tocar(); };
+$("#btn-pip").onclick = abrirJanelaFlutuante;
+$("#btn-pip").hidden = !suportaJanelaFlutuante();
+$("#rx-video").autoPictureInPicture = true; // Safari/iPhone: vira janela flutuante ao sair do app
+registrarAcoesDeMidia();
 function atualizarBotaoSom() { $("#btn-som").textContent = rx.mudo ? "🔇 Som desligado" : "🔊 Som ligado"; }
 $("#rx-brilho").oninput = (e) => { $("#rx-video").style.filter = `brightness(${e.target.value})`; };
 $("#btn-tela-cheia").onclick = () => {

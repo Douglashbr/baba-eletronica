@@ -1,0 +1,10 @@
+{
+  "name": "baba-eletronica",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Babá eletrônica web: um celular transmite a câmera, outro assiste — só na mesma rede Wi-Fi.",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

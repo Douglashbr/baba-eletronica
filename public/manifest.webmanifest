@@ -1,0 +1,16 @@
+{
+  "name": "Babá Eletrônica",
+  "short_name": "Babá",
+  "description": "Um celular transmite a câmera do quarto e outro assiste ao vivo, só na mesma rede Wi-Fi.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161b2e",
+  "theme_color": "#161b2e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
